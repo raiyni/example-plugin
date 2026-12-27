@@ -19,6 +19,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -53,6 +54,9 @@ public class HeatmapPlugin extends Plugin
 
 	@Inject
 	private Client client;
+
+	@Inject
+	private ClientThread clientThread;
 
 	@Inject
 	private HeatmapCalculation heatmapCalculation;
@@ -96,8 +100,19 @@ public class HeatmapPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!"heatmap".equals(event.getGroup()) || !"tutorial".equals(event.getKey()))
+		if (!"heatmap".equals(event.getGroup()))
 		{
+			return;
+		}
+
+		if (!"tutorial".equals(event.getKey()))
+		{
+			// a scale setting changed: recolor the bank that is already open
+			clientThread.invoke(() ->
+			{
+				heatmapCalculation.recalculate();
+				heatmapItemOverlay.getHeatmapImages().invalidateAll();
+			});
 			return;
 		}
 
